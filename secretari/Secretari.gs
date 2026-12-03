@@ -940,7 +940,7 @@ function envia_(text, u, silenciós) {
     try {
       // Els paràmetres de les plantilles no poden tenir salts de línia.
       const pla = text.replace(/\s*\n+\s*/g, ' · ').replace(/\s{2,}/g, ' ').slice(0, 900);
-      return wa_({ type: 'template', template: { name: PLANTILLA, language: { code: PLANTILLA_IDIOMA }, components: [{ type: 'body', parameters: [{ type: 'text', text: pla }] }] } }, u.numero);
+      return wa_({ type: 'template', template: { name: PLANTILLA, language: { code: prop_('PLANTILLA_IDIOMA', true) || PLANTILLA_IDIOMA }, components: [{ type: 'body', parameters: [{ type: 'text', text: pla }] }] } }, u.numero);
     } catch (err) { error = err.message; }
   }
   console.error('No s\'ha pogut enviar per WhatsApp: ' + error);
@@ -1088,6 +1088,36 @@ function provaPersona() {
   }
   MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Diagnòstic del secretari', REGISTRE.join('\n\n'));
   console.log("Diagnòstic enviat per correu.");
+}
+
+/**
+ * Comprova la plantilla «recordatori» al compte de WhatsApp (WA_ACCOUNT_ID): si existeix, en quin idioma
+ * i si està aprovada. Si està aprovada en un altre idioma, el desa perquè el secretari la faci servir.
+ */
+function comprovaPlantilla() {
+  const compte = digits_(prop_('WA_ACCOUNT_ID'));
+  const r = UrlFetchApp.fetch(GRAPH + compte + '/message_templates?fields=name,language,status,category,rejected_reason&limit=100', {
+    headers: { Authorization: 'Bearer ' + prop_('WA_TOKEN') }, muteHttpExceptions: true
+  });
+  const dades = JSON.parse(r.getContentText());
+  if (r.getResponseCode() >= 300) throw new Error('No puc llegir les plantilles del compte ' + compte + ': ' + r.getContentText().slice(0, 300));
+  const totes = dades.data || [];
+  console.log('Plantilles del compte ' + compte + ': ' + (totes.map(function (t) { return t.name + ' (' + t.language + ', ' + t.status + ')'; }).join(', ') || 'cap'));
+  const meves = totes.filter(function (t) { return t.name === PLANTILLA; });
+  if (!meves.length) {
+    console.error('❌ No hi ha cap plantilla «' + PLANTILLA + "» en aquest compte. Crea-la a WhatsApp Manager, amb el compte d'aquest número seleccionat a dalt.");
+    return;
+  }
+  meves.forEach(function (t) {
+    console.log((t.status === 'APPROVED' ? '✅ ' : '⏳ ') + PLANTILLA + ' · idioma ' + t.language + ' · ' + t.status + (t.rejected_reason && t.rejected_reason !== 'NONE' ? ' · motiu: ' + t.rejected_reason : ''));
+  });
+  const bona = meves.filter(function (t) { return t.status === 'APPROVED'; })[0];
+  if (bona) {
+    PropertiesService.getScriptProperties().setProperty('PLANTILLA_IDIOMA', bona.language);
+    console.log('Desat: el secretari farà servir «' + PLANTILLA + '» en ' + bona.language + '.');
+  } else {
+    console.warn('La plantilla encara no està aprovada. Mentrestant, els avisos fora de les 24 h arriben per correu.');
+  }
 }
 
 /** Prova l'avís d'errors: t'ha d'arribar un correu. */
