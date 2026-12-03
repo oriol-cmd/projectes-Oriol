@@ -159,7 +159,7 @@ const ESQUEMA = {
           tot_el_dia: { type: 'BOOLEAN' },
           lloc: { type: 'STRING' },
           notes: { type: 'STRING' },
-          avis_minuts: { type: 'INTEGER' },
+          avis_minuts: { type: 'INTEGER', description: 'Només si demana expressament un avís diferent; si no, no el posis' },
           recorda_a: { type: 'STRING', description: 'Per a tasques: AAAA-MM-DDTHH:MM' },
           repeticio: { type: 'STRING', enum: ['cap', 'diaria', 'setmanal', 'mensual', 'anual'] },
           repeteix_fins: { type: 'STRING', description: 'AAAA-MM-DD' },
@@ -381,7 +381,7 @@ function executa_(a, cal, refs, u, grups, imatge) {
     const aj = ajustos_(u);
     if (a.hora_mati) aj.mati = hora_(a.hora_mati);
     if (a.hora_vespre) aj.vespre = hora_(a.hora_vespre);
-    if (a.avis_minuts != null && a.avis_minuts !== '') aj.avis = Number(a.avis_minuts);
+    if (avisDemanat_(a.avis_minuts)) aj.avis = Number(a.avis_minuts);
     if (a.nom_secretari) aj.nom = String(a.nom_secretari).trim().slice(0, 40);
     if (a.genere_secretari) aj.genere = genere_(a.genere_secretari);
     desaEstat_(u, 'AJUSTOS', JSON.stringify(aj));
@@ -449,7 +449,7 @@ function executa_(a, cal, refs, u, grups, imatge) {
       const fi = a.fi && !esDia_(a.fi) ? data_(a.fi) : new Date(ini.getTime() + 3600e3);
       ev = rec ? cal.createEventSeries(a.titol, ini, fi, rec, opcions) : cal.createEvent(a.titol, ini, fi, opcions);
     }
-    if (a.avis_minuts != null && a.avis_minuts !== ajustos_(u).avis) ev.setTag('avis', String(a.avis_minuts));
+    if (avisDemanat_(a.avis_minuts) && Number(a.avis_minuts) !== ajustos_(u).avis) posaTag_(ev, 'avis', String(a.avis_minuts));
     posaColor_(ev, a.categoria, grups);
     return [(a.amb || []).length ? compartir_(ev, a.amb, u) : '', textConvidats_(convidats)].filter(Boolean).join('\n');
   }
@@ -491,7 +491,7 @@ function executa_(a, cal, refs, u, grups, imatge) {
     const copies = trobaCopies_(ev, u);
     modificaComu_(ev, a);
     posaColor_(ev, a.categoria, grups);
-    if (a.avis_minuts != null) ev.setTag('avis', String(a.avis_minuts));
+    if (avisDemanat_(a.avis_minuts)) posaTag_(ev, 'avis', String(a.avis_minuts));
     if (a.recorda_a) ev.setTag('recorda_a', data_(a.recorda_a) && a.recorda_a.slice(0, 16));
     const infos = [];
     // Si és compartida i canvia el títol, l'hora, el lloc o les notes, també per a les altres persones.
@@ -733,7 +733,21 @@ function llistaGrups_(grups) {
 /** Pinta la cita del color del seu grup (esportec, personal…). */
 function posaColor_(ev, categoria, grups) {
   const color = COLORS[(grups || {})[nomGrup_(categoria)]];
-  if (color) ev.setColor(color);
+  if (!color) return;
+  try { ev.setColor(color); } catch (err) { console.warn('No he pogut posar el color: ' + err); }
+}
+
+/**
+ * Gemini sovint posa avis_minuts = 0 quan no s'ha demanat cap avís: el 0 no el fem servir
+ * (per a «sense avís» és -1). Només comptem un número de minuts diferent de 0.
+ */
+function avisDemanat_(m) {
+  return m !== null && m !== undefined && m !== '' && !isNaN(Number(m)) && Number(m) !== 0;
+}
+
+/** Desa una dada interna a la cita; si Google no l'accepta, no fa fallar el canvi principal. */
+function posaTag_(ev, clau, valor) {
+  try { ev.setTag(clau, valor); } catch (err) { console.warn('No he pogut desar «' + clau + '» a la cita: ' + err); }
 }
 
 /** El grup d'una cita segons el seu color, per mostrar-lo a l'agenda. */
