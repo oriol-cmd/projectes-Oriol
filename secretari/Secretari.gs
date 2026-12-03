@@ -37,6 +37,8 @@ const NOM = 'Secretari';
 const COLORS = { vermell: '11', rosa: '4', taronja: '6', groc: '5', 'verd clar': '2', verd: '10', turquesa: '7', blau: '9', lavanda: '1', lila: '3', gris: '8' };
 // Grups amb què comença cada persona. Cadascú en pot crear més o canviar-ne el color per WhatsApp.
 const GRUPS_PER_DEFECTE = { esportec: 'blau', personal: 'verd' };
+// Els avisos d'errors arriben per correu a l'administrador. Posa-ho a true per rebre'ls també per WhatsApp.
+const AVISOS_PER_WHATSAPP = false;
 
 // ── Constants ───────────────────────────────────────────────────────────────
 const GRAPH = 'https://graph.facebook.com/v23.0/';
@@ -1088,7 +1090,7 @@ function provaPersona() {
   console.log("Diagnòstic enviat per correu.");
 }
 
-/** Prova l'avís d'errors: t'ha d'arribar un correu i un WhatsApp. */
+/** Prova l'avís d'errors: t'ha d'arribar un correu. */
 function provaAvisErrors() {
   avisaAdmin_('Prova de l\'avís d\'errors', "Això és una prova: si t'arriba, els avisos funcionen. (" + fmt_(new Date(), 'HH:mm:ss') + ')');
 }
@@ -1101,7 +1103,7 @@ function provaResum() {
 // ── Avisos a l'administrador ────────────────────────────────────────────────
 
 /**
- * Quan alguna cosa falla, t'avisa per correu i per WhatsApp. El mateix error només s'avisa un cop
+ * Quan alguna cosa falla, t'avisa per correu (i per WhatsApp si AVISOS_PER_WHATSAPP és true). El mateix error només s'avisa un cop
  * cada 6 hores, perquè no t'omplin de missatges.
  */
 function avisaAdmin_(titol, detall) {
@@ -1114,7 +1116,7 @@ function avisaAdmin_(titol, detall) {
     const pista = pista_(titol + ' ' + text);
     const cos = titol + '\n\n' + text + (pista ? '\n\n💡 ' + pista : '') + '\n\n(' + fmt_(new Date(), 'dd/MM HH:mm') + ')';
     MailApp.sendEmail(prop_('ADMIN_EMAIL', true) || Session.getEffectiveUser().getEmail(), '⚠️ ' + NOM + ': ' + titol.slice(0, 100), cos);
-    envia_('⚠️ *Avís del secretari*\n' + cos, propietari_(), true);
+    if (AVISOS_PER_WHATSAPP) envia_('⚠️ *Avís del secretari*\n' + cos, propietari_(), true);
   } catch (err) {
     console.error("No s'ha pogut avisar l'administrador: " + err);
   }

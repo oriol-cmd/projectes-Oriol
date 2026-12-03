@@ -175,7 +175,7 @@ Al principi tothom té el resum a les 8, el repàs a les 21 h i l'avís 30 min a
 
 **Foto del secretari:** a WhatsApp la foto és del número, així que la veu tothom. La pots canviar tu (el número de `MY_NUMBER`) enviant-li una foto amb el text «posa-la de foto del secretari». Ha de ser quadrada i d'almenys 192×192 píxels.
 
-**Avisos d'errors:** si alguna cosa falla (Gemini no respon, un calendari no es pot obrir, un WhatsApp no arriba, algú que no és al full escriu al secretari…), t'arriba un correu i un WhatsApp amb què ha passat i una pista de com arreglar-ho. El mateix error només s'avisa un cop cada 6 hores. Per enviar-los a un altre correu, afegeix la propietat `ADMIN_EMAIL`. Per provar-ho, executa **`provaAvisErrors`**.
+**Avisos d'errors:** si alguna cosa falla (Gemini no respon, un calendari no es pot obrir, un WhatsApp no arriba, algú que no és al full escriu al secretari…), t'arriba un correu amb què ha passat i una pista de com arreglar-ho. El mateix error només s'avisa un cop cada 6 hores. Per enviar-los a un altre correu, afegeix la propietat `ADMIN_EMAIL`. Per provar-ho, executa **`provaAvisErrors`**.
 
 **Cites compartides:** si anomenes algú de l'equip com a participant d'una cita («reunió amb l'Ignasi dijous a les 10», «apunta-ho també a la Maria»), s'apunta també al seu calendari i li arriba un WhatsApp. Si després la mous o en canvies el lloc, també canvia per a ell, amb avís. Si l'anul·la qui l'ha creat, desapareix per a tothom; si l'esborra un altre, només de la seva agenda (i se n'avisa qui l'ha creat). Només es comparteix quan anomenes la persona, i les tasques no es comparteixen mai. Si al full t'has posat «Jo», l'equip et troba pel nom del correu (oriol@… → Oriol).
 
