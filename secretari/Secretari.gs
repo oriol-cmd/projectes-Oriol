@@ -240,7 +240,7 @@ function aten_(parts, u) {
   ].join('\n');
 
   const diuQueHoHaFet = function (r) {
-    return !(r.accions || []).length && /apunt|anotat|afegit|creat|agendat|canviat|mogut|passat|esborrat|anul·lat|✅/i.test(r.resposta || '');
+    return !(r.accions || []).length && /\b(he |t'he |l'he |ho he |s'ha )?(apuntat|anotat|afegit|creat|agendat|canviat|mogut|esborrat|anul·lat)\b/i.test(r.resposta || '');
   };
   let res = gemini_(sistema, [{ role: 'user', parts: parts }]);
   // De vegades Gemini diu «Apuntat» però no posa cap acció: l'hi tornem a demanar.
@@ -275,6 +275,8 @@ function aten_(parts, u) {
       errors.push('⚠️ No he pogut fer «' + (a.titol || a.ref || a.tipus) + '»: ' + (err && err.message ? err.message : err));
     }
   });
+  // Si després de tornar-ho a demanar continua dient que ho ha fet sense cap acció, ho avisem
+  // (però una conversa normal, una reacció o un aclariment sense res a fer no és cap error).
   if (diuQueHoHaFet(res)) errors.push("⚠️ Compte: no he pogut apuntar res al calendari. Torna-m'ho a dir, si us plau.");
   // Si alguna cosa ha fallat, no comencem dient «Apuntat».
   if (errors.length) avisaAdmin_('No s\'ha pogut fer el que demanava ' + nomDe_(u), errors.join('\n') + '\n\nMissatge: ' + (res.peticio || ''));
@@ -1160,7 +1162,7 @@ function pista_(text) {
   if (/\b190\b|\b401\b|access token|OAuthException/i.test(text)) return 'El token de WhatsApp (WA_TOKEN) no és vàlid o ha caducat: genera\'n un de nou a l\'usuari del sistema de Meta.';
   if (/Gemini/i.test(text) && /429|quota|RESOURCE_EXHAUSTED/i.test(text)) return "S'ha acabat la quota gratuïta de Gemini d'avui. Torna a funcionar demà, o activa la facturació a AI Studio.";
   if (/Gemini/i.test(text)) return 'Gemini no respon. Sol ser temporal; si es repeteix, comprova la clau GEMINI_KEY.';
-  if (/calendari|calendar/i.test(text)) return "Comprova que aquesta persona t'hagi compartit el calendari amb permís «Fer canvis als esdeveniments» i executa comprovaUsuaris.";
+  if (/no puc obrir el calendari|no trobo el calendari|calendar|permission|permís/i.test(text)) return "Comprova que aquesta persona t'hagi compartit el calendari amb permís «Fer canvis als esdeveniments» i executa comprovaUsuaris.";
   return '';
 }
 
