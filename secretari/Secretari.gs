@@ -1122,6 +1122,33 @@ function comprovaPlantilla() {
   }
 }
 
+/**
+ * Crea la plantilla «recordatori» (en català, categoria Utilitat) al compte de WhatsApp del secretari
+ * (WA_ACCOUNT_ID). Meta la revisa: quan estigui aprovada, executa comprovaPlantilla.
+ */
+function creaPlantilla() {
+  const compte = digits_(prop_('WA_ACCOUNT_ID'));
+  const r = UrlFetchApp.fetch(GRAPH + compte + '/message_templates', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + prop_('WA_TOKEN') },
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      name: PLANTILLA,
+      language: PLANTILLA_IDIOMA,
+      category: 'UTILITY',
+      components: [{
+        type: 'BODY',
+        text: 'Recordatori de la teva agenda: {{1}}. Respon aquest missatge si vols canviar alguna cosa.',
+        example: { body_text: [['Dentista dijous a les 10:00']] }
+      }]
+    })
+  });
+  console.log(r.getResponseCode() + ' ' + r.getContentText());
+  if (r.getResponseCode() < 300) console.log('✅ Plantilla enviada a revisió. Quan Meta l\'aprovi (sol ser qüestió de minuts), executa comprovaPlantilla.');
+  else console.error("❌ No s'ha pogut crear. Crea-la a mà a WhatsApp Manager, amb el compte " + compte + ' seleccionat a dalt.');
+}
+
 /** Prova l'avís d'errors: t'ha d'arribar un correu. */
 function provaAvisErrors() {
   avisaAdmin_('Prova de l\'avís d\'errors', "Això és una prova: si t'arriba, els avisos funcionen. (" + fmt_(new Date(), 'HH:mm:ss') + ')');
